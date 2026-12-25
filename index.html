@@ -1,0 +1,82 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="robots" content="noindex, nofollow">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<!-- desde «Agregar a pantalla de inicio» abre a pantalla completa -->
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Kebachones">
+<title>Kebachones en fuga</title>
+<style>
+  html, body { margin: 0; height: 100%; background: #1a1424; overflow: hidden; touch-action: none; }
+  * { touch-action: none; -webkit-tap-highlight-color: transparent; -webkit-touch-callout: none; }
+  #escenario { position: fixed; left: 0; top: 0; width: 100%; height: 100%; transform-origin: 0 0;
+               display: flex; align-items: center; justify-content: center; }
+  canvas { display: block; image-rendering: pixelated; }
+  #touch { position: absolute; inset: 0; pointer-events: none; }
+  #touch .tb { display: none; }   /* en compu solo salen los botones chicos (pausa, saltar...) */
+  #touch.on .tb { display: flex; }
+  .tb { position: absolute; bottom: 18px; width: 64px; height: 64px; border-radius: 50%;
+        box-sizing: border-box; border: 3px solid #ffe9b0; box-shadow: 0 0 0 2px #7a1c26, 0 0 12px rgba(255,200,100,.45);
+        background: radial-gradient(circle at 34% 26%, rgba(255,255,255,.75) 0 7%, rgba(255,255,255,0) 20%), radial-gradient(circle at 40% 35%, #e8545e, #a3202c 75%);
+        color: #fff6dc; font: bold 26px system-ui, sans-serif; display: flex; align-items: center;
+        justify-content: center; pointer-events: auto; user-select: none; -webkit-user-select: none; }
+  /* esferas navideñas: rojas para caminar, verde para saltar y agacharse, dorada la patita; con su ganchito arriba */
+  .tb::before { content: ''; position: absolute; top: -10px; left: 50%; width: 12px; height: 7px; margin-left: -6px;
+                background: #e6c25a; border: 1px solid #7a5a1c; border-radius: 3px 3px 0 0; box-sizing: border-box; }
+  .tb[data-k="jump"], .tb[data-k="down"] { box-shadow: 0 0 0 2px #14442c, 0 0 12px rgba(255,200,100,.45);
+        background: radial-gradient(circle at 34% 26%, rgba(255,255,255,.75) 0 7%, rgba(255,255,255,0) 20%), radial-gradient(circle at 40% 35%, #3f9a63, #1c5a3a 75%); }
+  .tb[data-k="swap"] { box-shadow: 0 0 0 2px #7a5a1c, 0 0 12px rgba(255,200,100,.45);
+        background: radial-gradient(circle at 34% 26%, rgba(255,255,255,.75) 0 7%, rgba(255,255,255,0) 20%), radial-gradient(circle at 40% 35%, #e6b84a, #a87420 75%); }
+  .tb:active { filter: brightness(1.35); transform: scale(.93); }
+  .tb[data-k="swap"] { color: transparent; text-shadow: 0 0 0 #fff; }
+  #touch.cine .tb { display: none; }
+  /* botones chicos, debajo del de la música */
+  .tm { position: absolute; right: 10px; width: 44px; height: 44px; border-radius: 50%; box-sizing: border-box;
+        background: rgba(43,33,64,.65); border: 2px solid rgba(255,246,220,.7); color: #fff;
+        font: bold 20px system-ui, sans-serif; display: none; align-items: center; justify-content: center;
+        pointer-events: auto; user-select: none; -webkit-user-select: none; }
+  /* iPad (más cuadrado): en fila sobre la franja de arriba, para no tapar el juego */
+  @media (max-aspect-ratio: 16/10) {
+    .tm { top: 10px !important; }
+    .tm[data-c="KeyP"] { right: 62px; } .tm[data-c="KeyN"] { right: 218px; } .tm[data-c="KeyR"] { right: 114px; } .tm[data-c="Escape"] { right: 166px; }
+  }
+  /* iPhone: todo a los lados del juego */
+  .tel { background: radial-gradient(circle, rgba(255,246,220,.28) 0 1.5px, transparent 2px) 0 0 / 38px 46px,
+                     radial-gradient(circle, rgba(255,246,220,.16) 0 1px, transparent 1.5px) 17px 21px / 38px 46px, #1a1424; }
+  .tel .tb { width: 52px !important; height: 52px !important; font-size: 21px !important; bottom: 24px !important; }
+  .tel .tb[data-k="left"] { left: 8px !important; } .tel .tb[data-k="right"] { left: 66px !important; }
+  .tel .tb[data-k="jump"] { right: 8px !important; } .tel .tb[data-k="down"] { right: 66px !important; }
+  .tel .tb[data-k="swap"] { right: 37px !important; bottom: 92px !important; }
+  .tel #silencio { top: 10px !important; right: 12px !important; }
+  .tel .tm { right: 64px !important; top: 10px !important; }
+  .tel .tm[data-c="KeyR"] { right: 12px !important; top: 60px !important; }
+  .tel .tm[data-c="KeyN"] { right: 64px !important; top: 110px !important; }
+  .tel .tm[data-c="Escape"] { right: 64px !important; top: 60px !important; }
+</style>
+</head>
+<body>
+<div id="escenario">
+<canvas id="game"></canvas>
+<div id="touch">
+  <div class="tm" data-c="KeyP" style="top:62px">Ⅱ</div>
+  <div class="tm" data-c="KeyR" style="top:114px">↺</div>
+  <div class="tm" data-c="KeyN" style="top:218px">⏭&#xFE0E;</div>
+  <div class="tm" data-c="Escape" style="top:166px">⌂</div>
+  <div class="tb" data-k="left"  style="left:18px">◀</div>
+  <div class="tb" data-k="right" style="left:96px">▶</div>
+  <div class="tb" data-k="swap"  style="right:174px;width:52px;height:52px;bottom:24px;font-size:20px">🐾</div>
+  <div class="tb" data-k="down"  style="right:96px">▼</div>
+  <div class="tb" data-k="jump"  style="right:18px">▲</div>
+</div>
+</div>
+<!-- siempre la versión más nueva de cada archivo (que el navegador no se quede con una vieja guardada) -->
+<script>
+  for (const f of ['sprites', 'game', 'cap1', 'cap2', 'cap3', 'cap4', 'cap5', 'entrada', 'prologo', 'final', 'musica'])
+    document.write('<script src="' + f + '.js?v=' + Date.now() + '"><\/script>');
+</script>
+</body>
+</html>
