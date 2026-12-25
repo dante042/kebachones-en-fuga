@@ -462,7 +462,7 @@ function updateCat(c, controlled, dt) {
       for (let i = 0; i < 8; i++) particles.push({ x: c.x + c.w / 2, y: c.y + c.h, vx: (rnd() - 0.5) * 80, vy: rnd() * 40, life: 0.4, c: '#ffffff', s: 1 });
     }
   }
-  if (controlled && !inp.jumpHeld() && c.vy < -60 * (d.k || 1)) c.vy *= 0.85;
+  if (controlled && !c.brincoFacil && !inp.jumpHeld() && c.vy < -60 * (d.k || 1)) c.vy *= 0.85;
   // ¡Bachonazo! en tres tiempos para que se aprecie: se encoge y gira en el aire (anticipación), cae en picada, ¡PUM!
   if (controlled && c.id === 'kebachi' && !c.onGround && inp.down() && !c.slam) { c.slam = true; c.slamWind = 0.26; c.vy = -70 * (d.k || 1); c.vx = 0; }
   // parado encima de la torre de cajas, ▼ también vale (sin tener que brincar antes)

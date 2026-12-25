@@ -143,8 +143,8 @@ const ROOMS1 = [
     ],
   },
   { // 5. la tele: ¡Bachonazo! a la torre de cajas
-    name: 'La tele', bg: 'fondo-casa-5', floor: 160, spawn: [10, 30, 50], panorama: true,
-    tips: ['Esa torre de cajas no se puede brincar: hay que romperla. ¡Eso le toca a Kebachi (1)!', 'Con Kebachi (1), empujen las cajas sin soltar la flecha → hasta que se caigan. O súbanse arriba de ellas y aprieten ▼: ¡Bachonazo!'],
+    name: 'La tele', brincoFacil: true, bg: 'fondo-casa-5', floor: 160, spawn: [10, 30, 50], panorama: true,
+    tips: ['Esa torre de cajas no se puede brincar: hay que romperla. ¡Eso le toca a Kebachi (1)!', 'Con Kebachi (1), empujen las cajas sin soltar la flecha → hasta que se caigan. O brinquen arriba de ellas y aprieten ▼: ¡Bachonazo!'],
     solids: () => [
       one(50, 143, 18), one(52, 74, 14),     // la base y el gorro del cascanueces
       one(66, 114, 88), one(72, 60, 78),     // el mueble y arriba de la tele
@@ -154,7 +154,7 @@ const ROOMS1 = [
     kibbles: [[59, 137], [90, 108], [130, 108], [110, 54, 'oro'], [186, 97], [250, 154], [290, 154]],
     exit: { x: 290, y: 100, w: 30, h: 60 },
     hints: [
-      { x: 110, w: 50, text: '¡Una torre de cajas! Kebachi (1) la tira: empújala sin soltar → o cáele encima con ▼ (¡Bachonazo!)' },
+      { x: 110, w: 50, text: '¡Una torre de cajas! Kebachi (1) la rompe: brinca encima y aprieta ▼ (¡Bachonazo!)' },
     ],
   },
   { // 6. el comedor: Nani quita el seguro y se escapan por la ventana
@@ -353,7 +353,8 @@ function cap1Update(dt) {
       say(c, 'Zzz... (cambia de gato con Tab mientras despierta)', 3);
     }
     c.spdMul = c.turbo > 0 ? 1.25 : c.energy < 20 ? 0.8 : 1;
-    c.jumpMul = c.turbo > 0 ? 1.15 : 1;
+    c.brincoFacil = c.id === 'kebachi' && !!segAt(c.x + c.w / 2).r.brincoFacil;   // en la tele, Kebachi llega a las cajas desde el piso, aun con un toquecito
+    c.jumpMul = c.brincoFacil ? 1.75 : c.turbo > 0 ? 1.15 : 1;
     c.yawnT -= dt;
     if (ctrl && c.energy < 20 && c.yawnT <= 0) { c.yawnT = 7; say(c, 'Aaaah... qué sueño. ¿Croquetas?', 2); }
   });
