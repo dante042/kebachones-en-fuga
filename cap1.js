@@ -144,7 +144,7 @@ const ROOMS1 = [
   },
   { // 5. la tele: ¡Bachonazo! a la torre de cajas
     name: 'La tele', bg: 'fondo-casa-5', floor: 160, spawn: [10, 30, 50], panorama: true,
-    tips: ['Esa torre de cajas no se puede brincar: hay que romperla.', 'Suban a Kebachi (1) al mueble de la tele, brinquen hacia las cajas y en el aire aprieten ▼: ¡Bachonazo!'],
+    tips: ['Esa torre de cajas no se puede brincar: hay que romperla. ¡Eso le toca a Kebachi (1)!', 'Con Kebachi (1), empujen las cajas sin soltar la flecha → hasta que se caigan. O súbanse arriba de ellas y aprieten ▼: ¡Bachonazo!'],
     solids: () => [
       one(50, 143, 18), one(52, 74, 14),     // la base y el gorro del cascanueces
       one(66, 114, 88), one(72, 60, 78),     // el mueble y arriba de la tele
@@ -154,7 +154,7 @@ const ROOMS1 = [
     kibbles: [[59, 137], [90, 108], [130, 108], [110, 54, 'oro'], [186, 97], [250, 154], [290, 154]],
     exit: { x: 290, y: 100, w: 30, h: 60 },
     hints: [
-      { x: 110, w: 50, text: '¡Una torre de cajas! Desde arriba, Kebachi (1) puede hacer un ¡Bachonazo! (▼ en el aire)' },
+      { x: 110, w: 50, text: '¡Una torre de cajas! Kebachi (1) la tira: empújala sin soltar → o cáele encima con ▼ (¡Bachonazo!)' },
     ],
   },
   { // 6. el comedor: Nani quita el seguro y se escapan por la ventana
@@ -330,6 +330,7 @@ function cap1Update(dt) {
     if (c.emerge <= 0) { c.vx = 80; c.kb = 0.5; c.emerge = 0; meow(c.def.pitch); }
   }
 
+  for (const s of solids) if (s.tiembla > 0) s.tiembla -= dt;
   updateBoxes(dt);
   cats.forEach((c, i) => updateCat(c, i === active, dt));
 
@@ -522,7 +523,8 @@ function drawProp1(s) {
   if (s.type === 'tunel' && s.fg && !s.drawingFg) return;   // el túnel va delante de los gatos (se dibuja después)
   if (OBJ1[s.type]) {
     const bottom = s.type === 'mesita' ? s.floorY : y + h;
-    if (drawObj(OBJ1[s.type], 0, x + w / 2, bottom)) return;
+    const tb = s.tiembla > 0 ? Math.sin(playTime * 60) * 1.2 : 0;   // la torre de cajas tiembla mientras Kebachi la empuja
+    if (drawObj(OBJ1[s.type], 0, x + w / 2 + tb, bottom)) return;
   }
   switch (s.type) {
     case 'gate': { // reja para gatos, blanca

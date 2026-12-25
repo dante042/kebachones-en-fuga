@@ -410,6 +410,7 @@ function moveX(o, dx, cat) {
     if (!s.active || s === o || s.oneway || !overlap(o, s)) continue;
     if (cat && cat.id === 'kebachi') {
       if (s.breakable && !s.slamOnly && dx !== 0) { breakSolid(s); continue; }
+      if (s.slamOnly && dx !== 0) cat.topa = s;   // la torre de cajas: si la sigue empujando, se cae (ver updateCat)
       if (s.box && cat.onGround && dx !== 0 && !(cat.emerge > 0) && !(cat.kb > 0)) {   // (no empuja mientras sale del túnel ni cuando lo avientan)
         const want = dx > 0 ? (o.x + o.w) - s.x : (o.x) - (s.x + s.w);
         moveX(s, want, null);
@@ -464,6 +465,11 @@ function updateCat(c, controlled, dt) {
   if (controlled && !inp.jumpHeld() && c.vy < -60 * (d.k || 1)) c.vy *= 0.85;
   // ¡Bachonazo! en tres tiempos para que se aprecie: se encoge y gira en el aire (anticipación), cae en picada, ¡PUM!
   if (controlled && c.id === 'kebachi' && !c.onGround && inp.down() && !c.slam) { c.slam = true; c.slamWind = 0.26; c.vy = -70 * (d.k || 1); c.vx = 0; }
+  // parado encima de la torre de cajas, ▼ también vale (sin tener que brincar antes)
+  if (controlled && c.id === 'kebachi' && c.onGround && inp.down() && !c.slam && !(c.slamHit > 0) &&
+    solids.some(s => s.active && s.slamOnly && Math.abs(c.y + c.h - s.y) < 1 && c.x < s.x + s.w && c.x + c.w > s.x)) {
+    c.slam = true; c.slamWind = 0.26; c.vy = -70 * (d.k || 1); c.vx = 0; c.onGround = false;
+  }
   if (c.slamWind > 0) {
     c.slamWind -= dt; c.vx = 0;
     c.vy = Math.min(c.vy + 300 * dt, 0);                 // se queda flotando un instante
@@ -471,7 +477,13 @@ function updateCat(c, controlled, dt) {
   } else c.vy = Math.min(c.vy + (d.grav || GRAV) * dt, (c.slam ? 420 : 300) * (d.k || 1));
   const wasAir = !c.onGround, vyBefore = c.vy;
   if (c.slamHit > SLAM_T - 0.6) c.vx = 0;   // aplastadito: se queda quieto un ratito (¡piuf!)
+  c.topa = null;
   moveX(c, c.vx * dt, c);
+  // empujar la torre de cajas: tiembla un momento y se viene abajo
+  if (c.topa && dir && c.onGround) {
+    c.pushing = true; c.empujon = (c.empujon || 0) + dt; c.topa.tiembla = 0.1;
+    if (c.empujon > 0.7) { breakSolid(c.topa); c.empujon = 0; }
+  } else c.empujon = 0;
   c.pushingPrev = c.pushing;
   moveY(c, c.vy * dt, c);
   if (c.x < 0) c.x = 0;
